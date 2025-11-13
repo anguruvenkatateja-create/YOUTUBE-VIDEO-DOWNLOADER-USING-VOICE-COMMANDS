@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>YouTube Downloader with Voice</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      body { font-family: Arial, sans-serif; background: #282c34; color: #fff;}
+      .container { width: 100%; max-width: 400px; margin: auto; text-align: center;}
+      input, button { margin: 10px 0; padding: 10px; width: 90%; border-radius: 5px;}
+      #mic { cursor: pointer; font-size: 2em; color: #09f;}
+      .preview img { width: 100px;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>YouTube Video Downloader</h2>
+    <input id="yt-input" type="text" placeholder="Paste YouTube URL or search..."/>
+    <span id="mic">&#127908;</span>
+    <button id="search-btn">Fetch Info</button>
+    <div class="preview"></div>
+    <div id="formats"></div>
+</div>
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = n<script>
+let recognizing = false;
+const mic = document.getElementById("mic");
+const ytInput = document.getElementById("yt-input");
+
+ew SpeechRecognition();
+    recognition.lang = 'en-US';
+
+    mic.onclick = () => {
+        if (recognizing) {
+            recognition.stop();
+            mic.style.color = "#09f";
+        } else {
+            recognition.start();
+            mic.style.color = "#0f0";
+        }
+        recognizing = !recognizing;
+    };
+
+    recognition.onresult = (event) => {
+        let command = event.results[0][0].transcript;
+        ytInput.value = command;
+        mic.style.color = "#09f";
+        recognizing = false;
+        // Optionally auto-trigger search/download based on command
+    };
+    recognition.onspeechend = () => {
+        recognition.stop();
+        mic.style.color = "#09f";
+        recognizing = false;
+    }
+}
+
+document.getElementById("search-btn").onclick = async function() {
+    let urlOrQuery = ytInput.value.trim();
+    if(!urlOrQuery) { alert("Please enter or speak a YouTube link or search term."); return;}
+    // Make API call to backend
+    let res = await fetch("/api/youtube", {
+        method: "POST", 
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ query: urlOrQuery })
+    });
+    let data = await res.json();
+    if (data.title) {
+        document.querySelector(".preview").innerHTML = `
+            <h3>${data.title}</h3>
+            <img src="${data.thumbnail}"/>
+            <p>Duration: ${data.duration}</p>
+        `;
+        let formats = '';
+        data.streams.forEach(s=>{
+            formats += `<a href="${s.url}" target="_blank">${s.mime_type} (${s.resolution || 'audio'})</a><br>`;
+        });
+        document.getElementById('formats').innerHTML = formats;
+    } else {
+        document.querySelector(".preview").innerHTML = "Video not found.";
+        document.getElementById('formats').innerHTML = "";
+    }
+};
+</script>
+</body>
+</html>
